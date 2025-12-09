@@ -1,0 +1,282 @@
+# PROMPT: Build Serious Connections Dating App – COMPLETE PRODUCTION APP
+
+🔗 SUPABASE INFRASTRUCTURE:
+See ../SUPABASE_STATUS.txt for complete information on:
+- Shared Supabase instance (yarjjhxfhebncuahdgel)
+- Multi-tenant architecture with symlinked migrations
+- Table schema (3 shared tables + project-specific prefixed tables)
+- Initialization status & seed data
+- Do NOT perform any backend setup — it's all ready.
+
+📋 TABLE NAMING & SCHEMA EXTENSION:
+|- Core tables (shared across projects): NO prefix. Example: notifications, audit_logs
+|- Your project tables: USE PREFIX. Example: seriousconnections_profiles, seriousconnections_matches
+|- MAXIMIZE core table use — other projects may add useful tables you can leverage
+|- ONLY ADD to core tables. NEVER DELETE/MODIFY existing columns (breaks other projects)
+|- ALL migrations in: __WARP/supabase/migrations/ (NOT project folder — symlinked only)
+|- BEFORE creating tables: Read all 8 PROJECT_PROMPT.txt files to discover existing core tables
+|- See ../SUPABASE_STATUS.txt Sections 3 & 10 for complete workflow & discovery process
+
+## Project: Serious Connections – Relationship & Friendship Platform
+
+### Overview
+Build a **complete, production-ready** dating/friendship app emphasizing intentional connections over casual swiping. Key USP: depth, verification, shared values. Users must be able to **fully use this app end-to-end WITHOUT ANY MISSING FUNCTIONALITY**.
+
+---
+
+## Key Clarifications (FOLLOW STRICTLY)
+1. **Single Shared Supabase Project** – ALL 8 Revoluj projects use `yarjjhxfhebncuahdgel` (Revoluj MASTER)
+2. **NO admin/support/moderator/staff roles** – only user-facing account categories
+3. **User Account Categories** (many) vs **App Classes** (few):
+   - Categories = permission/data access levels
+   - App Classes = separate published apps (iOS/Android binaries)
+   - Multiple categories can share ONE app class (conditionally rendered UI)
+4. **App Classes for this project:**
+   - **App Class 1:** "Serious Connections" (iOS + Android) – for end users (Free, Premium, Verified share same binary)
+   - **App Class 2:** "Serious Connections Lite" (web-only) – optional lightweight variant
+5. **DELIVER COMPLETE APPS** – not prototypes or "3 core pages". Every user-facing feature must work end-to-end.
+
+---
+
+## Standard Stack Requirements
+
+### 1. Supabase Data Model & Schema
+**Tables (in shared `yarjjhxfhebncuahdgel` project):**
+- `users` – user profiles (email, phone_verified, account_category, created_at, updated_at)
+- `account_categories` – enum/table: FREE, PREMIUM, VERIFIED_PREMIUM
+- `profiles` – extended user data (user_id, full_name, bio, age, gender, location, interests_json, values_json, relationship_intent, photo_count)
+- `profile_photos` – user-uploaded photos (user_id, photo_url, is_primary, order, uploaded_at)
+- `matches` – mutual connections (user_a_id, user_b_id, status: pending/accepted/blocked, matched_at, unmatched_at)
+- `conversations` – messaging threads (match_id, last_message_at, is_archived)
+- `messages` – individual messages (conversation_id, sender_id, body, read_at, created_at)
+- `subscriptions` – billing & plan (user_id, account_category, status: active/cancelled, billing_cycle, expires_at, renewal_date)
+- `verification_checks` – identity/photo verification (user_id, photo_verified_at, identity_verified_at, verification_status)
+- `preferences` – user search filters (user_id, min_age, max_age, location_radius_km, intent_filter, updated_at)
+- `blocks` – user blocks (blocker_id, blocked_id, created_at)
+
+**Auth:** Supabase Auth with email + SMS phone verification, RLS policies per account_category
+
+---
+
+### 2. User Account Categories (5–6)
+1. **FREE** – limited messaging (1 msg per match), limited profile views (10/day), no verification badge, ads shown
+2. **PREMIUM** – unlimited messaging, 50 profile views/day, priority in search results, no ads, $9.99/mo or $89.99/year
+3. **VERIFIED_PREMIUM** – all Premium + identity verified badge + profile priority boost, +$4.99/mo addon
+4. **(Future) COUPLE_PREMIUM** – for couple seeking couple (couples_seeking_couples table)
+5. **(Future) MENTOR_VERIFIED** – for mentorship mode (different IA)
+
+---
+
+### 3. App Classes (2)
+| App Class | Name | Platforms | Target Users | Shared Codebase |
+|-----------|------|-----------|--------------|-----------------|
+| **App Class 1** | "Serious Connections" | iOS + Android (Quasar native) | FREE, PREMIUM, VERIFIED_PREMIUM | Yes (conditionally render by account_category) |
+| **App Class 2** | "Serious Connections Web" | Web (Quasar SPA) | All categories | Same codebase, responsive |
+
+Both apps push to: Apple App Store, Google Play Store, Web browsers (PWA-ready).
+
+---
+
+### 4. Authentication – COMPLETE FLOW
+**Signup:**
+1. Email entry → validation
+2. Email verification link (6-digit code or link)
+3. Password creation (min 8 chars, complexity)
+4. Phone number entry → SMS OTP verification
+5. Personality/values quiz (10 questions, ~2 mins)
+6. Create profile: name, age, gender, relationship_intent (single/couple/mentor), location
+7. Upload first profile photo (required, min 1, max 5)
+8. Review & confirm – redirects to dashboard
+
+**Login:**
+- Email + password → JWT + refresh token
+- MFA optional (email verification code) for VERIFIED tier
+- Remember device (7-day session) or logout after close
+
+**Session Management:**
+- Access token: 1 hour expiry, httpOnly cookie
+- Refresh token: 7 days, httpOnly cookie, auto-refresh in background
+- Logout: clear both tokens, server-side revocation optional
+
+**Social Login (optional MVP+):**
+- Google Sign-In, Apple Sign-In – requires email verification but skips password step
+
+---
+
+### 5. Monetisation – COMPLETE IMPLEMENTATION
+**Payment Processor:** Stripe (cards + PayPal)
+
+**Plans:**
+| Tier | Price | Billing | Features |
+|------|-------|---------|----------|
+| **FREE** | $0 | Always | 1 msg/match, 10 views/day, ads, basic profile |
+| **PREMIUM** | $9.99 | Monthly | Unlimited msgs, 50 views/day, no ads, priority search |
+| **PREMIUM** | $89.99 | Yearly (1-month discount) | Same as monthly |
+| **VERIFIED BADGE** | $4.99 | Monthly addon | Identity verification, verified badge on profile |
+| **BOOST** | $2.99 | 24-hour | Appear top of search results for 24h (stackable) |
+
+**Implementation:**
+- Stripe integration in Quasar + backend
+- Webhook handlers for subscription lifecycle (created, renewed, cancelled, failed payment)
+- In-app purchase receipt validation
+- Upgrade/downgrade mid-cycle (proration)
+- Email receipts + renewal reminders (7 days before expiry)
+- Failed payment retry (3 attempts, 3-day intervals)
+
+---
+
+### 6. Quasar App – COMPLETE FEATURE SET
+**All Pages (Mandatory):**
+- `/` – Landing page (CTA to signup/login, testimonials, feature overview)
+- `/auth/signup` – Multi-step signup wizard (7 steps: email → verify → password → phone → quiz → profile → photos)
+- `/auth/login` – Email + password login with remember device checkbox
+- `/auth/forgot-password` – Email-based password reset
+- `/dashboard` – Main hub (tabbed: Discover, Matches, Messages, Profile)
+  - **Discover tab:** Profile cards (swipe-able or grid), filters by age/location/intent, like/pass buttons, quick view modal
+  - **Matches tab:** List of connections (accepted only), sorted by last interaction
+  - **Messages tab:** Conversation list (threads), unread badge, search
+  - **Profile tab (on dashboard):** Quick link to edit profile
+- `/profile/{userId}` – View other user's full profile (photos carousel, bio, values, report/block buttons)
+- `/profile/edit` – Edit own profile (name, bio, age, location, relationship_intent, interests, values)
+- `/profile/photos` – Manage profile photos (upload, delete, reorder, set primary)
+- `/messages/{conversationId}` – Full chat thread (messages, typing indicator, read receipts, block user button)
+- `/settings/account` – Change email, phone, password
+- `/settings/privacy` – Block list, visibility settings, who can message
+- `/settings/billing` – Current plan, upgrade/downgrade, payment methods, invoice history
+- `/settings/preferences` – Search filters (age range, location radius, intent), discovery settings
+- `/verify` – Identity verification flow (photo ID upload, selfie, liveness check – optional 3rd party)
+- `/notifications` – Push notification settings, notification history
+- `/help` – FAQ, support contact, report user
+
+**All Components (Mandatory):**
+- ProfileCard (swipe detector or touch handlers)
+- ProfilePhotoCarousel (prev/next, fullscreen view, swipe)
+- ChatBubble (sender/receiver styles, read status, timestamp)
+- MessageThread (message list, input field, send button, loading states)
+- VerificationBadge (visual indicator on profiles)
+- MatchNotification (toast/modal when new match)
+- UpgradePrompt (shown when feature locked by tier)
+- PaymentForm (Stripe Elements integration)
+- ImageUploader (profile photos, compress/optimize)
+- LocationPicker (map or autocomplete)
+- FilterPanel (age, location, intent sliders/toggles)
+
+**Features (Mandatory):**
+- Real-time messaging (Supabase Realtime subscriptions)
+- Search/filter profiles with infinite scroll
+- Like/pass actions (create matches on mutual like)
+- Profile photo validation (face detection, size limits)
+- Phone number verification (SMS OTP)
+- Email notifications (new match, new message, billing updates)
+- Push notifications (iOS/Android)
+- User blocking (prevent messages, hide from search)
+- Report user (spam, inappropriate)
+- Conversation archiving (soft delete)
+- Typing indicators
+
+---
+
+### 7. TailwindCSS Design System
+**Colors:**
+- Primary: `#0d7377` (deep teal) – buttons, links, active states
+- Secondary: `#ffa630` (warm gold) – accents, highlights, CTAs
+- Success: `#2ecc71` (green) – verification, matches, success messages
+- Danger: `#e74c3c` (red) – blocks, errors, destructive actions
+- Neutral: slate 50–900 (grays for text, backgrounds, borders)
+
+**Typography:**
+- Heading: Poppins 700, 1.2 line-height
+- Body: Inter 400, 1.5 line-height
+- Small: Inter 400, 0.875rem
+
+**Spacing:** 4px grid, 8px base unit (8, 16, 24, 32, 40, 48...)
+
+**Components:**
+- Cards: `rounded-lg shadow-md hover:shadow-lg transition-shadow`
+- Buttons: Primary (teal bg, white text, `rounded-full`), Secondary (outline teal), Danger (red bg)
+- Inputs: `border-slate-300 focus:ring-2 focus:ring-teal-500 rounded-md`
+- Modals: Overlay + centered card, dark overlay `bg-black/50`
+- Tabs: Underline active tab indicator (teal line)
+- Badges: Small rounded pills for status (verified, premium, boost active)
+
+---
+
+## What You Need To Do Now (NO SHORTCUTS)
+
+### Phase 1: Data & Auth
+1. ✅ **Define & deploy Supabase schema** – all 10 tables, RLS policies, indexes
+2. ✅ **Implement auth service** – signup (7-step), login, logout, password reset, phone OTP
+3. ✅ **Email templates** – verification, password reset, notifications (use Supabase functions or SendGrid)
+
+### Phase 2: Core Features
+4. ✅ **Profile creation & management** – full editing, photo upload (max 5), profile validation
+5. ✅ **Discovery (Discover tab)** – infinite scroll card view or grid, like/pass actions, filters, match creation on mutual like
+6. ✅ **Matches list** – show accepted matches, sort by last interaction, quick actions
+7. ✅ **Messaging (Messages tab)** – conversation list, unread counts, real-time Realtime subscriptions
+8. ✅ **Chat thread** – full thread view, send messages, typing indicators, read receipts
+
+### Phase 3: Account & Monetisation
+9. ✅ **Billing page** – current plan display, upgrade/downgrade buttons, Stripe payment form integration
+10. ✅ **Subscription lifecycle** – handle plan changes, renewal reminders, failed payment emails
+11. ✅ **Feature gating** – conditionally hide/show features by account_category
+
+### Phase 4: Polish & Quality
+12. ✅ **Settings pages** – account, privacy, billing, preferences (all functional)
+13. ✅ **User blocking & reporting** – block UI, report form, data model integration
+14. ✅ **Push notifications** – config in Firebase Cloud Messaging or OneSignal, trigger on match/message
+15. ✅ **Error handling** – user-friendly error messages, retry logic, offline handling
+16. ✅ **Loading states** – skeletons, spinners, disabled buttons during async operations
+17. ✅ **Responsive design** – mobile-first, works on iPhone, Android, iPad, desktop
+
+### Phase 5: Testing & Launch
+18. ✅ **End-to-end testing** – signup → discovery → like → match → message → upgrade → payment flow
+19. ✅ **Performance** – lazy loading, image optimization, bundle size < 5MB (app)
+20. ✅ **Accessibility** – WCAG 2.1 AA (color contrast, alt text, keyboard nav)
+
+---
+
+## Deliverables (ALL MANDATORY)
+
+### Code
+- ✅ Full Quasar project (`src/pages/`, `src/components/`, `src/stores/`, `src/boot/`)
+- ✅ Supabase migrations (`supabase/migrations/`)
+- ✅ Edge functions for backend logic (Stripe webhooks, email, etc.)
+- ✅ Environment config (`.env.example`)
+
+### Documentation
+- ✅ `SETUP.md` – how to run locally (npm install, Supabase link, env vars, npm run dev)
+- ✅ `API.md` – Supabase tables, RLS policies, edge functions
+- ✅ `FEATURES.md` – what works, what's MVP vs future
+
+### Tested & Working
+- ✅ Full user signup → profile → discovery → match → message → payment flow (NO BROKEN LINKS)
+- ✅ All pages load without console errors
+- ✅ Forms validate, submit, and persist to Supabase
+- ✅ Real-time messaging works (Realtime subscriptions active)
+- ✅ Responsive on mobile (375px) and desktop (1920px)
+
+---
+
+## Success Criteria (STRICT)
+
+1. ✅ App runs without errors: `npm run dev` → works
+2. ✅ User can **fully complete** signup (all 7 steps)
+3. ✅ User can view, filter, and interact with profiles (discover)
+4. ✅ User can like/pass and see matches
+5. ✅ User can message matches in real-time
+6. ✅ User can upgrade plan via Stripe (test mode)
+7. ✅ Premium features are gated (messaging limits, view counts respect tier)
+8. ✅ All settings pages are functional (account, privacy, billing, preferences)
+9. ✅ No console errors, no broken links, no missing dependencies
+10. ✅ Design is cohesive, colors match Tailwind system, responsive
+
+---
+
+## Notes for AI
+- Use Supabase Realtime for live messaging (not polling)
+- Compress/optimize profile photos on upload (ImageKit or local compression)
+- Use Quasar layouts for consistency (header, tabs, bottom nav on mobile)
+- Leverage Quasar's built-in components (QCard, QInput, QBtn, etc.) for speed
+- Test all auth flows (signup, login, forgot password, phone OTP)
+- **DO NOT SHIP INCOMPLETE FEATURES** – if you can't finish messaging, don't partial it; finish it properly or skip for MVP
+- Aim for <2MB initial JS bundle size

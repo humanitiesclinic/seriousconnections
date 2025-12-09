@@ -5,6 +5,7 @@ import {
   createWebHashHistory,
   createWebHistory,
 } from 'vue-router';
+import { useAuthStore } from 'src/stores/auth';
 import routes from './routes';
 
 /*
@@ -29,6 +30,20 @@ export default defineRouter(function (/* { store, ssrContext } */) {
     // quasar.conf.js -> build -> vueRouterMode
     // quasar.conf.js -> build -> publicPath
     history: createHistory(process.env.VUE_ROUTER_BASE),
+  });
+
+  // Auth guard
+  Router.beforeEach((to, from, next) => {
+    const authStore = useAuthStore();
+    const requiresAuth = to.matched.some((record) => record.meta?.requiresAuth);
+
+    if (requiresAuth && !authStore.isAuthenticated) {
+      next('/auth/login');
+    } else if ((to.path.startsWith('/auth') || to.path === '/') && authStore.isAuthenticated) {
+      next('/dashboard');
+    } else {
+      next();
+    }
   });
 
   return Router;

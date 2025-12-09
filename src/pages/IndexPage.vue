@@ -1,43 +1,20 @@
 <template>
-  <q-page class="row items-center justify-evenly">
-    <example-component
-      title="Example component"
-      active
-      :todos="todos"
-      :meta="meta"
-    ></example-component>
+  <q-page class="column items-center justify-center" style="min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%)">
+    <div class="text-center text-white">
+      <div class="text-h3 q-mb-md font-weight-bold">Serious Connections</div>
+      <div class="text-h6 q-mb-lg">Find Your Meaningful Match</div>
+      
+      <div class="q-gutter-md" style="max-width: 300px">
+        <router-link to="/auth/login" class="no-underline">
+          <q-btn label="Login" color="white" text-color="primary" size="lg" class="full-width" />
+        </router-link>
+        
+        <router-link to="/auth/signup" class="no-underline">
+          <q-btn label="Sign Up" color="primary" size="lg" class="full-width" />
+        </router-link>
+      </div>
+    </div>
   </q-page>
 </template>
 
-<script setup lang="ts">
-import { ref } from 'vue';
-import type { Todo, Meta } from 'components/models';
-import ExampleComponent from 'components/ExampleComponent.vue';
-
-const todos = ref<Todo[]>([
-  {
-    id: 1,
-    content: 'ct1'
-  },
-  {
-    id: 2,
-    content: 'ct2'
-  },
-  {
-    id: 3,
-    content: 'ct3'
-  },
-  {
-    id: 4,
-    content: 'ct4'
-  },
-  {
-    id: 5,
-    content: 'ct5'
-  }
-]);
-
-const meta = ref<Meta>({
-  totalCount: 1200
-});
-</script>
+<script setup lang="ts"></script>
